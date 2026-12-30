@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free GST Invoice & UPI QR Generator</title>
-  <meta name="description" content="Create free GST invoices with scannable UPI QR code, CGST/SGST or IGST calculation, logo upload, and instant PDF download. No login required." />
+  <meta name="description" content="Create free GST invoices with due dates, scannable UPI QR code, CGST/SGST or IGST calculation, logo upload, and instant PDF download. No login required." />
   <meta name="theme-color" content="#1d4ed8" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -30,15 +30,20 @@
     header {
       background: var(--primary);
       color: #fff;
-      padding: 16px 20px;
+      padding: 14px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
     }
-    header h1 { margin: 0; font-size: 1.25rem; }
-    header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.9; }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .container {
       max-width: 1180px;
       margin: 20px auto;
@@ -58,7 +63,7 @@
       border: 1px solid var(--border);
     }
     h2 {
-      font-size: 1rem;
+      font-size: 0.98rem;
       margin: 18px 0 10px;
       color: var(--primary);
       border-bottom: 1px solid var(--border);
@@ -88,6 +93,7 @@
       font-size: 0.9rem;
       font-family: inherit;
       margin-bottom: 10px;
+      background: #fff;
     }
     input:focus, textarea:focus, select:focus {
       outline: 2px solid #93c5fd;
@@ -134,17 +140,22 @@
       background: var(--primary);
       color: #fff;
       border: none;
-      padding: 10px 16px;
+      padding: 9px 14px;
       border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     .btn:hover { background: var(--primary-dark); }
     .btn-secondary {
       background: #e2e8f0;
       color: var(--text);
     }
+    .btn-install {
+      background: #10b981;
+      color: #fff;
+    }
+    .btn-install:hover { background: #059669; }
     .btn-danger {
       background: #fee2e2;
       color: #b91c1c;
@@ -257,12 +268,21 @@
       padding-top: 6px;
       margin-top: 4px;
     }
-    .inv-footer {
+    .inv-notes {
       margin-top: 16px;
       font-size: 0.78rem;
-      color: var(--muted);
+      color: #475569;
       border-top: 1px dashed #cbd5e1;
       padding-top: 8px;
+    }
+    .inv-custom-msg {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary-dark);
     }
   </style>
 </head>
@@ -273,7 +293,10 @@
       <h1>GST Invoice & UPI QR Generator</h1>
       <p>No login required • 100% private in your browser • Works offline</p>
     </div>
-    <button class="btn btn-secondary" onclick="downloadPDF()">Download PDF</button>
+    <div class="header-actions">
+      <button id="installBtn" class="btn btn-install" onclick="installApp()">Install App</button>
+      <button class="btn btn-secondary" onclick="downloadPDF()">Download PDF</button>
+    </div>
   </header>
 
   <main class="container">
@@ -290,19 +313,29 @@
           <input id="sellerGST" placeholder="e.g. 09ABCDE1234F1Z5" oninput="updatePreview()" />
         </div>
       </div>
+      <div>
+        <label>Street Address / City</label>
+        <input id="sellerAddr" placeholder="e.g. Civil Lines, Mirzapur" oninput="updatePreview()" />
+      </div>
       <div class="grid-2">
         <div>
-          <label>Address / City</label>
-          <input id="sellerAddr" placeholder="Mirzapur, UP" oninput="updatePreview()" />
+          <label>Seller State</label>
+          <select id="sellerState" onchange="updatePreview()"></select>
         </div>
+        <div>
+          <label>Seller Country</label>
+          <select id="sellerCountry" onchange="updatePreview()"></select>
+        </div>
+      </div>
+      <div class="grid-2">
         <div>
           <label>UPI ID (for QR Code)</label>
           <input id="sellerUPI" placeholder="e.g. yourname@upi" oninput="updatePreview()" />
         </div>
-      </div>
-      <div>
-        <label>Upload Logo (Optional)</label>
-        <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(event)" />
+        <div>
+          <label>Upload Logo (Optional)</label>
+          <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(event)" />
+        </div>
       </div>
 
       <h2>2. Customer & Invoice Info</h2>
@@ -313,7 +346,25 @@
         </div>
         <div>
           <label>Invoice Date</label>
-          <input id="invDate" type="date" oninput="updatePreview()" />
+          <input id="invDate" type="date" onchange="applyPaymentTerms(); updatePreview()" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Payment Terms</label>
+          <select id="payTerms" onchange="applyPaymentTerms(); updatePreview()">
+            <option value="0">Due on Receipt</option>
+            <option value="7">Net 7 (7 Days)</option>
+            <option value="15" selected>Net 15 (15 Days)</option>
+            <option value="30">Net 30 (30 Days)</option>
+            <option value="45">Net 45 (45 Days)</option>
+            <option value="60">Net 60 (60 Days)</option>
+            <option value="custom">Custom Due Date</option>
+          </select>
+        </div>
+        <div>
+          <label>Due Date</label>
+          <input id="dueDate" type="date" onchange="document.getElementById('payTerms').value='custom'; updatePreview()" />
         </div>
       </div>
       <div class="grid-2">
@@ -327,8 +378,18 @@
         </div>
       </div>
       <div>
-        <label>Customer Address</label>
+        <label>Customer Street Address / City</label>
         <input id="buyerAddr" placeholder="Billing Address" oninput="updatePreview()" />
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Customer State</label>
+          <select id="buyerState" onchange="updatePreview()"></select>
+        </div>
+        <div>
+          <label>Customer Country</label>
+          <select id="buyerCountry" onchange="updatePreview()"></select>
+        </div>
       </div>
 
       <h2>3. Tax Type</h2>
@@ -341,8 +402,15 @@
       <div id="items-container"></div>
       <button class="btn btn-secondary" type="button" onclick="addItem()">+ Add Item</button>
 
-      <h2>5. Notes (Optional)</h2>
-      <textarea id="invNotes" rows="2" placeholder="Thank you for your business! Payment due on receipt." oninput="updatePreview()"></textarea>
+      <h2>5. Notes & Custom Message</h2>
+      <div>
+        <label>Notes / Bank or Payment Instructions (Optional)</label>
+        <textarea id="invNotes" rows="2" placeholder="e.g. Please pay within the due date via UPI or bank transfer." oninput="updatePreview()"></textarea>
+      </div>
+      <div>
+        <label>Custom Footer Message (End of Invoice)</label>
+        <input id="customMsg" placeholder="e.g. Thank you for choosing us! We appreciate your business." oninput="updatePreview()" />
+      </div>
 
       <div class="actions">
         <button class="btn" onclick="downloadPDF()">Download Invoice PDF</button>
@@ -359,6 +427,7 @@
             <div>
               <div id="p-sellerName" style="font-weight:800;font-size:1.1rem;">Your Business Name</div>
               <div id="p-sellerAddr" style="color:#475569;"></div>
+              <div id="p-sellerRegion" style="color:#475569;"></div>
               <div id="p-sellerGST" style="font-weight:600;"></div>
             </div>
           </div>
@@ -367,6 +436,8 @@
             <div style="text-align:right;font-size:0.8rem;margin-top:4px;">
               <div><strong>Invoice #:</strong> <span id="p-invNo">INV-001</span></div>
               <div><strong>Date:</strong> <span id="p-invDate"></span></div>
+              <div><strong>Terms:</strong> <span id="p-payTerms">Net 15</span></div>
+              <div><strong>Due Date:</strong> <span id="p-dueDate" style="color:#b91c1c;font-weight:700;"></span></div>
             </div>
           </div>
         </div>
@@ -376,6 +447,7 @@
             <div style="font-size:0.72rem;text-transform:uppercase;color:#64748b;font-weight:700;">Bill To</div>
             <div id="p-buyerName" style="font-weight:700;">Customer Name</div>
             <div id="p-buyerAddr" style="color:#475569;"></div>
+            <div id="p-buyerRegion" style="color:#475569;"></div>
             <div id="p-buyerGST"></div>
           </div>
           <div style="text-align:right;">
@@ -413,17 +485,85 @@
           </div>
         </div>
 
-        <div id="p-notes" class="inv-footer"></div>
+        <div id="p-notes" class="inv-notes" style="display:none;"></div>
+        <div id="p-customMsg" class="inv-custom-msg">Thank you for your business!</div>
       </div>
     </section>
   </main>
 
   <script>
+    const INDIAN_STATES = [
+      '', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+      'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+      'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+      'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana',
+      'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+      'Andaman and Nicobar Islands', 'Chandigarh',
+      'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir',
+      'Ladakh', 'Lakshadweep', 'Puducherry'
+    ];
+
+    const COUNTRIES = [
+      'India', 'United States', 'United Kingdom', 'Canada', 'Australia',
+      'United Arab Emirates', 'Singapore', 'Germany', 'France', 'Japan',
+      'New Zealand', 'Saudi Arabia', 'Other'
+    ];
+
     let taxMode = 'cgst';
     let items = [{ desc: 'Consulting / Service', qty: 1, rate: 1000, gst: 18 }];
     let qrInstance = null;
+    let deferredPrompt = null;
 
+    function populateDropdown(id, list, defaultVal) {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '';
+      list.forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val || '-- Select State --';
+        if (val === defaultVal) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    // Populate State & Country dropdowns
+    populateDropdown('sellerState', INDIAN_STATES, 'Uttar Pradesh');
+    populateDropdown('buyerState', INDIAN_STATES, '');
+    populateDropdown('sellerCountry', COUNTRIES, 'India');
+    populateDropdown('buyerCountry', COUNTRIES, 'India');
+
+    // Dates & Payment Terms
     document.getElementById('invDate').valueAsDate = new Date();
+    function applyPaymentTerms() {
+      const terms = document.getElementById('payTerms').value;
+      const invDateVal = document.getElementById('invDate').value;
+      if (terms === 'custom' || !invDateVal) return;
+      const d = new Date(invDateVal + 'T00:00:00');
+      d.setDate(d.getDate() + parseInt(terms, 10));
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      document.getElementById('dueDate').value = `${yyyy}-${mm}-${dd}`;
+    }
+    applyPaymentTerms();
+
+    // PWA Install Prompt Handling
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').style.display = 'inline-block';
+    });
+
+    function installApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.finally(() => {
+          deferredPrompt = null;
+        });
+      } else {
+        alert('To install on your Home Screen:\n• On Android Chrome: Tap the menu (⋮) → "Add to Home screen" or "Install app".\n• On iPhone/iPad Safari: Tap the Share icon → "Add to Home Screen".');
+      }
+    }
 
     function setTaxMode(mode) {
       taxMode = mode;
@@ -478,21 +618,35 @@
       return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function joinRegion(state, country) {
+      return [state, country].filter(Boolean).join(', ');
+    }
+
     function updatePreview() {
       const sName = document.getElementById('sellerName').value.trim() || 'Your Business Name';
       const sGST = document.getElementById('sellerGST').value.trim();
       const sAddr = document.getElementById('sellerAddr').value.trim();
+      const sState = document.getElementById('sellerState').value;
+      const sCountry = document.getElementById('sellerCountry').value;
       const sUPI = document.getElementById('sellerUPI').value.trim();
 
       document.getElementById('p-sellerName').textContent = sName;
       document.getElementById('p-sellerAddr').textContent = sAddr;
+      document.getElementById('p-sellerRegion').textContent = joinRegion(sState, sCountry);
       document.getElementById('p-sellerGST').textContent = sGST ? `GSTIN: ${sGST}` : '';
 
       document.getElementById('p-invNo').textContent = document.getElementById('invNo').value || 'INV-001';
       document.getElementById('p-invDate').textContent = document.getElementById('invDate').value || '';
 
+      const paySelect = document.getElementById('payTerms');
+      document.getElementById('p-payTerms').textContent = paySelect.options[paySelect.selectedIndex].text;
+      document.getElementById('p-dueDate').textContent = document.getElementById('dueDate').value || '-';
+
       document.getElementById('p-buyerName').textContent = document.getElementById('buyerName').value.trim() || 'Customer Name';
       document.getElementById('p-buyerAddr').textContent = document.getElementById('buyerAddr').value.trim();
+      const bState = document.getElementById('buyerState').value;
+      const bCountry = document.getElementById('buyerCountry').value;
+      document.getElementById('p-buyerRegion').textContent = joinRegion(bState, bCountry);
       const bGST = document.getElementById('buyerGST').value.trim();
       document.getElementById('p-buyerGST').textContent = bGST ? `GSTIN: ${bGST}` : '';
 
@@ -537,7 +691,16 @@
       document.getElementById('p-grand').textContent = formatINR(grandTotal);
 
       const notes = document.getElementById('invNotes').value.trim();
-      document.getElementById('p-notes').textContent = notes || 'Thank you for your business!';
+      const notesEl = document.getElementById('p-notes');
+      if (notes) {
+        notesEl.textContent = notes;
+        notesEl.style.display = 'block';
+      } else {
+        notesEl.style.display = 'none';
+      }
+
+      const customMsg = document.getElementById('customMsg').value.trim();
+      document.getElementById('p-customMsg').textContent = customMsg || 'Thank you for your business!';
 
       // UPI QR Code
       const qrContainer = document.getElementById('qr-container');
@@ -576,6 +739,13 @@
         if (el.id === 'invNo') el.value = 'INV-001';
         else el.value = '';
       });
+      document.getElementById('sellerState').value = 'Uttar Pradesh';
+      document.getElementById('buyerState').value = '';
+      document.getElementById('sellerCountry').value = 'India';
+      document.getElementById('buyerCountry').value = 'India';
+      document.getElementById('payTerms').value = '15';
+      document.getElementById('invDate').valueAsDate = new Date();
+      applyPaymentTerms();
       document.getElementById('preview-logo').style.display = 'none';
       document.getElementById('logoInput').value = '';
       items = [{ desc: '', qty: 1, rate: 0, gst: 18 }];
