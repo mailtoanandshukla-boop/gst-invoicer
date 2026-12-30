@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free GST Invoice & UPI QR Generator</title>
+  <meta name="description" content="Create free GST invoices with scannable UPI QR code, CGST/SGST or IGST calculation, logo upload, and instant PDF download. No login required." />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .container {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+    }
+    h2 {
+      font-size: 1rem;
+      margin: 18px 0 10px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    h2:first-child { margin-top: 0; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      margin-bottom: 10px;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+    .toggle-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toggle-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .toggle-btn.active {
+      background: #dbeafe;
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: 2fr 0.7fr 0.9fr 0.7fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 560px) {
+      .item-row {
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--border);
+        padding: 8px;
+        border-radius: 8px;
+      }
+    }
+    .item-row input { margin-bottom: 0; }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    /* Invoice Preview */
+    #invoice-preview {
+      background: #fff;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #1e293b;
+    }
+    .inv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+    .inv-brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    #preview-logo {
+      max-height: 56px;
+      max-width: 110px;
+      object-fit: contain;
+      display: none;
+    }
+    .inv-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: right;
+    }
+    .inv-parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    table.inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+    }
+    table.inv-table th {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 6px;
+      text-align: left;
+    }
+    table.inv-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px;
+    }
+    .num { text-align: right; }
+    .inv-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-top: 10px;
+    }
+    .qr-box {
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      padding: 8px;
+      border-radius: 6px;
+      background: #fff;
+      min-width: 132px;
+    }
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+    .totals {
+      min-width: 210px;
+      margin-left: auto;
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .totals-row.grand {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--primary-dark);
+      border-top: 2px solid var(--primary);
+      border-bottom: none;
+      padding-top: 6px;
+      margin-top: 4px;
+    }
+    .inv-footer {
+      margin-top: 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>GST Invoice & UPI QR Generator</h1>
+      <p>No login required • 100% private in your browser • Works offline</p>
+    </div>
+    <button class="btn btn-secondary" onclick="downloadPDF()">Download PDF</button>
+  </header>
+
+  <main class="container">
+    <!-- Left Form Panel -->
+    <section class="panel">
+      <h2>1. Your Business Details (Seller)</h2>
+      <div class="grid-2">
+        <div>
+          <label>Business Name</label>
+          <input id="sellerName" placeholder="e.g. Sharma Traders" oninput="updatePreview()" />
+        </div>
+        <div>
+          <label>GSTIN (Optional)</label>
+          <input id="sellerGST" placeholder="e.g. 09ABCDE1234F1Z5" oninput="updatePreview()" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Address / City</label>
+          <input id="sellerAddr" placeholder="Mirzapur, UP" oninput="updatePreview()" />
+        </div>
+        <div>
+          <label>UPI ID (for QR Code)</label>
+          <input id="sellerUPI" placeholder="e.g. yourname@upi" oninput="updatePreview()" />
+        </div>
+      </div>
+      <div>
+        <label>Upload Logo (Optional)</label>
+        <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(event)" />
+      </div>
+
+      <h2>2. Customer & Invoice Info</h2>
+      <div class="grid-2">
+        <div>
+          <label>Invoice Number</label>
+          <input id="invNo" value="INV-001" oninput="updatePreview()" />
+        </div>
+        <div>
+          <label>Invoice Date</label>
+          <input id="invDate" type="date" oninput="updatePreview()" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Customer Name</label>
+          <input id="buyerName" placeholder="Client / Company Name" oninput="updatePreview()" />
+        </div>
+        <div>
+          <label>Customer GSTIN (Optional)</label>
+          <input id="buyerGST" placeholder="Customer GSTIN" oninput="updatePreview()" />
+        </div>
+      </div>
+      <div>
+        <label>Customer Address</label>
+        <input id="buyerAddr" placeholder="Billing Address" oninput="updatePreview()" />
+      </div>
+
+      <h2>3. Tax Type</h2>
+      <div class="toggle-row">
+        <button id="btn-cgst" class="toggle-btn active" onclick="setTaxMode('cgst')">CGST + SGST (Same State)</button>
+        <button id="btn-igst" class="toggle-btn" onclick="setTaxMode('igst')">IGST (Other State)</button>
+      </div>
+
+      <h2>4. Items / Services</h2>
+      <div id="items-container"></div>
+      <button class="btn btn-secondary" type="button" onclick="addItem()">+ Add Item</button>
+
+      <h2>5. Notes (Optional)</h2>
+      <textarea id="invNotes" rows="2" placeholder="Thank you for your business! Payment due on receipt." oninput="updatePreview()"></textarea>
+
+      <div class="actions">
+        <button class="btn" onclick="downloadPDF()">Download Invoice PDF</button>
+        <button class="btn btn-secondary" onclick="resetForm()">Clear Form</button>
+      </div>
+    </section>
+
+    <!-- Right Live Preview Panel -->
+    <section class="panel">
+      <div id="invoice-preview">
+        <div class="inv-header">
+          <div class="inv-brand">
+            <img id="preview-logo" alt="Logo" />
+            <div>
+              <div id="p-sellerName" style="font-weight:800;font-size:1.1rem;">Your Business Name</div>
+              <div id="p-sellerAddr" style="color:#475569;"></div>
+              <div id="p-sellerGST" style="font-weight:600;"></div>
+            </div>
+          </div>
+          <div>
+            <div class="inv-title">TAX INVOICE</div>
+            <div style="text-align:right;font-size:0.8rem;margin-top:4px;">
+              <div><strong>Invoice #:</strong> <span id="p-invNo">INV-001</span></div>
+              <div><strong>Date:</strong> <span id="p-invDate"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inv-parties">
+          <div>
+            <div style="font-size:0.72rem;text-transform:uppercase;color:#64748b;font-weight:700;">Bill To</div>
+            <div id="p-buyerName" style="font-weight:700;">Customer Name</div>
+            <div id="p-buyerAddr" style="color:#475569;"></div>
+            <div id="p-buyerGST"></div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.72rem;text-transform:uppercase;color:#64748b;font-weight:700;">Tax Mode</div>
+            <div id="p-taxMode" style="font-weight:700;">CGST + SGST</div>
+          </div>
+        </div>
+
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th class="num">Qty</th>
+              <th class="num">Rate (₹)</th>
+              <th class="num">GST %</th>
+              <th class="num">Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="p-items"></tbody>
+        </table>
+
+        <div class="inv-bottom">
+          <div id="qr-container" class="qr-box" style="display:none;">
+            <div id="qrcode"></div>
+            <div style="font-size:0.7rem;font-weight:700;color:#1e293b;">Scan to Pay via UPI</div>
+            <div id="p-upiId" style="font-size:0.68rem;color:#64748b;"></div>
+          </div>
+
+          <div class="totals">
+            <div class="totals-row"><span>Subtotal</span><span id="p-subtotal">₹0.00</span></div>
+            <div id="row-cgst" class="totals-row"><span>CGST</span><span id="p-cgst">₹0.00</span></div>
+            <div id="row-sgst" class="totals-row"><span>SGST</span><span id="p-sgst">₹0.00</span></div>
+            <div id="row-igst" class="totals-row" style="display:none;"><span>IGST</span><span id="p-igst">₹0.00</span></div>
+            <div class="totals-row grand"><span>Grand Total</span><span id="p-grand">₹0.00</span></div>
+          </div>
+        </div>
+
+        <div id="p-notes" class="inv-footer"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let taxMode = 'cgst';
+    let items = [{ desc: 'Consulting / Service', qty: 1, rate: 1000, gst: 18 }];
+    let qrInstance = null;
+
+    document.getElementById('invDate').valueAsDate = new Date();
+
+    function setTaxMode(mode) {
+      taxMode = mode;
+      document.getElementById('btn-cgst').classList.toggle('active', mode === 'cgst');
+      document.getElementById('btn-igst').classList.toggle('active', mode === 'igst');
+      updatePreview();
+    }
+
+    function renderItemInputs() {
+      const container = document.getElementById('items-container');
+      container.innerHTML = '';
+      items.forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <input placeholder="Item / Service" value="${item.desc}" oninput="items[${i}].desc=this.value;updatePreview()" />
+          <input type="number" min="1" placeholder="Qty" value="${item.qty}" oninput="items[${i}].qty=parseFloat(this.value)||0;updatePreview()" />
+          <input type="number" min="0" step="0.01" placeholder="Rate ₹" value="${item.rate}" oninput="items[${i}].rate=parseFloat(this.value)||0;updatePreview()" />
+          <input type="number" min="0" max="28" step="0.1" placeholder="GST%" value="${item.gst}" oninput="items[${i}].gst=parseFloat(this.value)||0;updatePreview()" />
+          <button type="button" class="btn-danger" onclick="removeItem(${i})">×</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addItem() {
+      items.push({ desc: '', qty: 1, rate: 0, gst: 18 });
+      renderItemInputs();
+      updatePreview();
+    }
+
+    function removeItem(index) {
+      if (items.length === 1) return;
+      items.splice(index, 1);
+      renderItemInputs();
+      updatePreview();
+    }
+
+    function loadLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('preview-logo');
+        img.src = e.target.result;
+        img.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function formatINR(num) {
+      return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updatePreview() {
+      const sName = document.getElementById('sellerName').value.trim() || 'Your Business Name';
+      const sGST = document.getElementById('sellerGST').value.trim();
+      const sAddr = document.getElementById('sellerAddr').value.trim();
+      const sUPI = document.getElementById('sellerUPI').value.trim();
+
+      document.getElementById('p-sellerName').textContent = sName;
+      document.getElementById('p-sellerAddr').textContent = sAddr;
+      document.getElementById('p-sellerGST').textContent = sGST ? `GSTIN: ${sGST}` : '';
+
+      document.getElementById('p-invNo').textContent = document.getElementById('invNo').value || 'INV-001';
+      document.getElementById('p-invDate').textContent = document.getElementById('invDate').value || '';
+
+      document.getElementById('p-buyerName').textContent = document.getElementById('buyerName').value.trim() || 'Customer Name';
+      document.getElementById('p-buyerAddr').textContent = document.getElementById('buyerAddr').value.trim();
+      const bGST = document.getElementById('buyerGST').value.trim();
+      document.getElementById('p-buyerGST').textContent = bGST ? `GSTIN: ${bGST}` : '';
+
+      document.getElementById('p-taxMode').textContent = taxMode === 'cgst' ? 'CGST + SGST' : 'IGST';
+
+      const tbody = document.getElementById('p-items');
+      tbody.innerHTML = '';
+      let subtotal = 0;
+      let totalTax = 0;
+
+      items.forEach((item) => {
+        const base = (item.qty || 0) * (item.rate || 0);
+        const tax = base * ((item.gst || 0) / 100);
+        subtotal += base;
+        totalTax += tax;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.desc || '-'}</td>
+          <td class="num">${item.qty || 0}</td>
+          <td class="num">${(item.rate || 0).toFixed(2)}</td>
+          <td class="num">${item.gst || 0}%</td>
+          <td class="num">${(base + tax).toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const grandTotal = subtotal + totalTax;
+      document.getElementById('p-subtotal').textContent = formatINR(subtotal);
+      if (taxMode === 'cgst') {
+        document.getElementById('row-cgst').style.display = 'flex';
+        document.getElementById('row-sgst').style.display = 'flex';
+        document.getElementById('row-igst').style.display = 'none';
+        document.getElementById('p-cgst').textContent = formatINR(totalTax / 2);
+        document.getElementById('p-sgst').textContent = formatINR(totalTax / 2);
+      } else {
+        document.getElementById('row-cgst').style.display = 'none';
+        document.getElementById('row-sgst').style.display = 'none';
+        document.getElementById('row-igst').style.display = 'flex';
+        document.getElementById('p-igst').textContent = formatINR(totalTax);
+      }
+      document.getElementById('p-grand').textContent = formatINR(grandTotal);
+
+      const notes = document.getElementById('invNotes').value.trim();
+      document.getElementById('p-notes').textContent = notes || 'Thank you for your business!';
+
+      // UPI QR Code
+      const qrContainer = document.getElementById('qr-container');
+      const qrDiv = document.getElementById('qrcode');
+      if (sUPI && grandTotal > 0) {
+        qrContainer.style.display = 'block';
+        document.getElementById('p-upiId').textContent = sUPI;
+        const upiLink = `upi://pay?pa=${encodeURIComponent(sUPI)}&pn=${encodeURIComponent(sName)}&am=${grandTotal.toFixed(2)}&cu=INR`;
+        qrDiv.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          qrInstance = new QRCode(qrDiv, {
+            text: upiLink,
+            width: 112,
+            height: 112
+          });
+        }
+      } else {
+        qrContainer.style.display = 'none';
+      }
+    }
+
+    function downloadPDF() {
+      const element = document.getElementById('invoice-preview');
+      const invNo = (document.getElementById('invNo').value || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+      html2pdf().set({
+        margin: 8,
+        filename: `${invNo}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(element).save();
+    }
+
+    function resetForm() {
+      document.querySelectorAll('input:not([type="file"]):not([type="date"]), textarea').forEach(el => {
+        if (el.id === 'invNo') el.value = 'INV-001';
+        else el.value = '';
+      });
+      document.getElementById('preview-logo').style.display = 'none';
+      document.getElementById('logoInput').value = '';
+      items = [{ desc: '', qty: 1, rate: 0, gst: 18 }];
+      renderItemInputs();
+      updatePreview();
+    }
+
+    // Register Service Worker for Offline PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    renderItemInputs();
+    updatePreview();
+  </script>
+</body>
+</html>
