@@ -1,7 +1,9 @@
-const CACHE_NAME = 'gst-invoice-pwa-v2';
+const CACHE_NAME = 'gst-invoice-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
+  './style.css',
+  './app.js',
   './manifest.json'
 ];
 
@@ -23,7 +25,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first: always grab the newest version when online, fall back to cache offline
+// Network-first: grab newest version online, fall back to cache offline
 self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
